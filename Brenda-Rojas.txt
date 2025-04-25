@@ -1,0 +1,66 @@
+Brenda Rojas
+
+Answer the following questions:
+Assume we run reduction with an input size of 100,000 and thread block size of 512 threads.
+
+1. How many thread blocks are used to perform reduction with an input size of 100,000 and thread block size of 512 threads?
+  
+    2*512 = 1024 elements
+    100000/1024 = 97.66 or 98 rounding up
+    so 98 thread blocks are used
+    
+2. How much shared memory (in Bytes) is used by each thread block?
+    
+    float is 4 bytes
+    each block uses (2 * blockDim.x) = 1024 elements
+    so 4*1024 = 4096 bytes
+    4096 bytes are used by each thread block
+
+3. Recall we do not perform a full reduction in our assignment, but rather have each thread block reduce a partial sum that will be sent back to the host. How many partial sums will be transferred back to the host?
+    
+    Since each block computes one partial sum and we have 98 thread blocks, then 98 partial sums will be transferred back to the host.
+
+4. For the naive reduction kernel, how many steps execute without divergence? How many steps execute with divergence?
+    
+    since we are looking at if(stride%t == 0) to check for divergence:
+    1 step executes without divergence and 9 steps execute with divergence.
+
+5. For the optimized reduction kernel, how many steps execute without divergence? How many steps execute with divergence?
+
+    since we are looking at if(t < stride) to check for divergence:
+    5 steps execute without divergence and the other 5 steps execute with divergence.
+
+6. From the results of your kernel implementations, which kernel performed better? Use profiling statistics (such as kernel execution time, the warp occupancy distribution, etc.) to support your claim.
+
+    The optimized kernel did better in both execution time and warp distribbution compared to the naive kernel.
+    
+    The optimized kernel performed better by .02 s in terms of execution time compared to the naive kernel's execution time as shown below.
+    Optimized kernel execution time: : 0.010320 s
+    Naive kernel execution time: 0.012249 s
+    
+    It also did better in terms of warp occupancy distribution as the amount of full warps was double that of the naive amount (30273 vs 15625) and smaller amounts of partial warps compared to those in the naive (977 vs 15625) as shown below.
+    Optimized Warp Distribution:
+      W0: 0, W1: 977, W2: 977, W3: 0, W4: 977, W5: 0, W6: 0, W7: 0, 
+      W8: 977, W9: 0, W10: 0, W11: 0, W12: 0, W13: 0, W14: 0, W15: 0, 
+      W16: 977, W17: 0, W18: 0, W19: 0, W20: 0, W21: 0, W22: 0, W23: 0, 
+      W24: 0, W25: 0, W26: 0, W27: 0, W28: 0, W29: 0, W30: 0, W31: 0, W32: 30273,
+    Naive Warp Distribution:
+      W0: 0, W1: 30273, W2: 15625, W3: 0, W4: 15625, W5: 0, W6: 0, W7: 0, 
+      W8: 15625, W9: 0, W10: 0, W11: 0, W12: 0, W13: 0, W14: 0, W15: 0, 
+      W16: 15625, W17: 0, W18: 0, W19: 0, W20: 0, W21: 0, W22: 0, W23: 0, 
+      W24: 0, W25: 0, W26: 0, W27: 0, W28: 0, W29: 0, W30: 0, W31: 0, W32: 15625,
+    
+7. How does the warp occupancy distribution compare between the two Reduction implementations?
+    
+    The optimized has about double the amount of full warps as the naive (W32) (30273 vs 15625).
+    The optimized also has less partial warps than the naive (W16-W2) (977 vs 15625).
+
+8. Explain why GPUs suffer from warp divergence?
+    
+    GPUs executes threads in a warp size of 32 at a time. 
+    Warp divergence happens when threads in a warp take different control flow paths by making different control decisions. 
+    For example if-else statements and loops.
+    When they take different paths, then the execution of those threads are serialized.
+    So only the threads with matching conditions are executed in parallel, while the rest are idle.
+    Thus causing warp divergence in GPUs.
+ 
