@@ -44,7 +44,7 @@ __global__ void naiveReduction(float *out, float *in, unsigned size)
     partialSum[blockDim.x+t] = in[start + blockDim.x+t];
     for (unsigned int stride = 1; stride <= blockDim.x; stride *= 2){
       __syncthreads();
-      if (t % stride == 0){
+      if (t % stride == 0 && (start + 2 * t + stride) < size){
       partialSum[2*t] += partialSum[2*t+stride];
       countWarpDistribution();
      }
