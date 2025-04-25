@@ -35,6 +35,23 @@ __global__ void naiveReduction(float *out, float *in, unsigned size)
     ********************************************************************/
 
     // INSERT KERNEL CODE HERE
+    //each thread block takes 2*BlockDim.x input elements
+    __shared__ float partialSum[2*BLOCK_SIZE];
+    unsigned int t = threadIdx.x;
+    unsigned int start = 2*blockIdx.x*blockDim.x;
+    //each thread loads 2 elements into shared memory
+    partialSum[t] = in[start + t];
+    partialSum[blockDim.x+t] = in[start + blockDim.x+t];
+    for (unsigned int stride = 1; stride <= blockDim.x; stride *= 2){
+      __syncthreads();
+      if (t % stride == 0){
+      partialSum[2*t] += partialSum[2*t+stride];
+      countWarpDistribution();
+     }
+    }
+   if(t==0) {
+     out[blockIdx.x] = partialSum[0];
+   }
     // NAIVE REDUCTION IMPLEMENTATION
 
       
@@ -51,6 +68,25 @@ __global__ void optimizedReduction(float *out, float *in, unsigned size)
     ********************************************************************/
 
     // INSERT KERNEL CODE HERE
+    //each thread block takes 2*BlockDim.x input elements
+    __shared__ float partialSum[2*BLOCK_SIZE];
+    unsigned int t = threadIdx.x;
+    unsigned int start = 2*blockIdx.x*blockDim.x;
+    //each thread loads 2 elements into shared memory
+    partialSum[t] = in[start + t];
+    partialSum[blockDim.x+t] = in[start + blockDim.x+t];
+    for (unsigned int stride = BLOCK_SIZE; stride > 0; stride /= 2){
+      __syncthreads();
+      if (t < stride && (start + t + stride) < size){
+      partialSum[t] += partialSum[t+stride];
+      countWarpDistribution();
+     }
+    }
+   if(t==0) {
+     out[blockIdx.x] = partialSum[0];
+   }
+    // NAIVE REDUCTION IMPLEMENTATION
+
     // OPTIMIZED REDUCTION IMPLEMENTATION
 
     if(threadIdx.x == 0 && blockIdx.x == 0)
